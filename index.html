@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>加密货币投资策略 · 建仓价格记录 & 抄底触发计算器</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body >
+<div class="container">
+    <!-- 头部区域 -->
+    <div class="header-card">
+        <div class="header-content">
+            <div>
+                <h1 class="header-title">📊 加密货币投资策略计算器</h1>
+                <p class="header-subtitle">金字塔式定投+抄底策略 | 55%定投 + 45%抄底备用金</p>
+                <div class="badge">⚡ 策略版本：2026 双轨制 | 自动提醒 | 多周期统计</div>
+            </div>
+            <div class="currency-switcher" style="display: flex; gap: 8px; align-items: center;">
+                <span style="color: rgba(255,255,255,0.7); font-size: 0.8rem; margin-right: 4px;">货币单位：</span>
+                <button id="currencyU" class="currency-btn active" data-currency="U">U</button>
+                <button id="currencyCny" class="currency-btn" data-currency="CNY">CNY</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 控制栏 -->
+    <div class="control-bar">
+        <div class="theme-switch">
+            <span>🌓 主题切换：</span>
+            <label class="theme-toggle">
+                <input type="checkbox" id="themeSwitch">
+                <span class="theme-slider"></span>
+            </label>
+            <span id="themeText">白天模式</span>
+        </div>
+    </div>
+
+   
+
+    <!-- 2. 核心资产配置表（展示类） -->
+    <div class="card">
+        <h2>📈 核心资产配置 (总预算：<span id="totalBudgetDisplay">0</span> <span id="totalBudgetUnit">CNY</span>)</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>标的</th>
+                        <th>目标占比</th>
+                        <th>总投入金额</th>
+                        <th>战略定位</th>
+                        <th>定投总金额 (55%)</th>
+                        <th>抄底备用金 (45%)</th>
+                    </tr>
+                </thead>
+                <tbody id="assetTableBody">
+                </tbody>
+            </table>
+        </div>
+        <div class="funds-row" id="totalAssetDisplay">
+            <div class="fund-item"><div class="fund-label">📊 总投资预算</div><div class="fund-value">130,000 CNY</div></div>
+            <div class="fund-item"><div class="fund-label">🔄 定投资金池 (55%)</div><div class="fund-value">71,500 CNY</div></div>
+            <div class="fund-item"><div class="fund-label">🎯 抄底资金池 (45%)</div><div class="fund-value">58,500 CNY</div></div>
+        </div>
+    </div>
+
+    <!-- 3. 抄底资金速查表（展示类） -->
+    <div class="card">
+        <h2>💰 抄底资金速查表 (45% 机动池)</h2>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>标的</th>
+                        <th>备用金总额</th>
+                        <th>第一档 (20%资金)</th>
+                        <th>第二档 (30%资金)</th>
+                        <th>第三档 (50%资金)</th>
+                    </tr>
+                </thead>
+                <tbody id="fundTableBody">
+                </tbody>
+            </table>
+        </div>
+        <div class="funds-row" id="totalFundsDisplay"></div>
+        <div class="note-text">
+            🧠 <strong>三段式阶梯抄底逻辑</strong>：越跌越买，最后一档重仓（50%）应对极端行情。
+        </div>
+    </div>
+
+    <!-- 4. 月度/周度投入金额表（展示类） -->
+    <div class="card">
+        <h2>📊 投入金额统计(55% 定投池)</h2>
+        <div class="period-switch">
+            <button class="period-btn active" id="weekPeriodBtn">📅 周度视图（26周）</button>
+            <button class="period-btn" id="monthPeriodBtn">📆 月度视图（6.5月）</button>
+        </div>
+        <div class="table-wrapper" id="periodTableContainer">
+            <!-- 周度/月度表格会动态渲染到这里 -->
+            <table id="periodTable">
+                <thead>
+                    <tr>
+                        <th>周期</th>
+                        <th>BTC 投入</th>
+                        <th>CLRC 投入</th>
+                        <th>ETH 投入</th>
+                        <th>SOL 投入</th>
+                        <th>UNI 投入</th>
+                        <th>周期总投入</th>
+                        <th>累计总投入</th>
+                    </tr>
+                </thead>
+                <tbody id="periodTableBody">
+                    <!-- 数据会动态填充 -->
+                </tbody>
+            </table>
+        </div>
+        <div class="note-text">
+            💡 <strong>统计说明</strong>：<br>
+            • 周度视图：按定投周数统计，默认每周总投入2750元<br>
+            • 月度视图：按自然月汇总，每月约4周，月度总投入约11000元<br>
+            • 累计总投入：从第一期开始的累计投入金额
+        </div>
+    </div>
+
+    <!-- 5. 核心资产触发价格表（输入编辑类） -->
+    <div class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+            <h2>🎯 核心资产触发价格表 <small>填入首次定投价</small></h2>
+            <div>
+                <button id="resetBtn" class="reset-btn">⟳ 重置所有基准价</button>
+                <button id="saveBtn">💾 保存当前基准价</button>
+            </div>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>标的</th>
+                        <th>定投基准价<br><span style="font-weight:normal; font-size:0.7rem;">(首次买入价)</span></th>
+                        <th>第一档<br><span style="font-size:0.7rem;">20% 抄底资金</span></th>
+                        <th>第二档<br><span style="font-size:0.7rem;">30% 抄底资金</span></th>
+                        <th>第三档<br><span style="font-size:0.7rem;">50% 抄底资金</span></th>
+                        <th>📦 备用金额度</th>
+                    </tr>
+                </thead>
+                <tbody id="priceTableBody">
+                </tbody>
+            </table>
+        </div>
+        <div class="note-text">
+            💡 <strong>操作说明</strong>：在下周一完成第一次定投后，将五个币种的成交价格填入“定投基准价”列。<br>
+            • 右侧三档触发价格将<span style="font-weight:600">自动计算</span>（BTC/ETH/CLRC 按 -15% / -30% / -50%；SOL/UNI 按 -20% / -40% / -60% 执行）<br>
+            • 当市场价格 ≤ 触发价时，按对应档位的金额手动买入，实现“金字塔式抄底”。<br>
+            • 点击【保存当前基准价】数据会存入浏览器本地，下次打开页面依然保留。
+        </div>
+    </div>
+
+    <!-- 6. 定投记录与成本计算（输入编辑类） -->
+    <div class="card">
+        <h2>📝 定投记录与成本计算</h2>
+        <div style="margin-bottom: 16px;">
+            <div style="font-weight:600; margin-bottom: 8px;">📅 每周定投记录 (第 <span id="currentWeek">1</span> 周)</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center;">
+                <div style="flex:1; min-width: 100px;">
+                    BTC：<input type="number" step="0.0001" class="log-input" id="btcWeekPrice" placeholder="价格(每单位)">
+                    <input type="number" step="0.000001" class="log-input" id="btcWeekAmount" placeholder="数量" readonly style="background:var(--input-bg); cursor:not-allowed;">
+                    <small style="display:block; color:var(--text-secondary); font-size:0.7rem;">预计投入: 1,100 CNY</small>
+                </div>
+                <div style="flex:1; min-width: 100px;">
+                    ETH：<input type="number" step="0.0001" class="log-input" id="ethWeekPrice" placeholder="价格(每单位)">
+                    <input type="number" step="0.000001" class="log-input" id="ethWeekAmount" placeholder="数量" readonly style="background:var(--input-bg); cursor:not-allowed;">
+                    <small style="display:block; color:var(--text-secondary); font-size:0.7rem;">预计投入: 550 CNY</small>
+                </div>
+                <div style="flex:1; min-width: 100px;">
+                    CLRC：<input type="number" step="0.0001" class="log-input" id="clrcWeekPrice" placeholder="价格(每单位)">
+                    <input type="number" step="0.000001" class="log-input" id="clrcWeekAmount" placeholder="数量" readonly style="background:var(--input-bg); cursor:not-allowed;">
+                    <small style="display:block; color:var(--text-secondary); font-size:0.7rem;">预计投入: 550 CNY</small>
+                </div>
+                <div style="flex:1; min-width: 100px;">
+                    SOL：<input type="number" step="0.0001" class="log-input" id="solWeekPrice" placeholder="价格(每单位)">
+                    <input type="number" step="0.000001" class="log-input" id="solWeekAmount" placeholder="数量" readonly style="background:var(--input-bg); cursor:not-allowed;">
+                    <small style="display:block; color:var(--text-secondary); font-size:0.7rem;">预计投入: 275 CNY</small>
+                </div>
+                <div style="flex:1; min-width: 100px;">
+                    UNI：<input type="number" step="0.0001" class="log-input" id="uniWeekPrice" placeholder="价格(每单位)">
+                    <input type="number" step="0.000001" class="log-input" id="uniWeekAmount" placeholder="数量" readonly style="background:var(--input-bg); cursor:not-allowed;">
+                    <small style="display:block; color:var(--text-secondary); font-size:0.7rem;">预计投入: 275 CNY</small>
+                </div>
+            </div>
+            <button class="add-log-btn" id="addLogBtn">➕ 记录本周定投</button>
+        </div>
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>周数</th>
+                        <th>BTC (均价/数量)</th>
+                        <th>ETH (均价/数量)</th>
+                        <th>CLRC (均价/数量)</th>
+                        <th>SOL (均价/数量)</th>
+                        <th>UNI (均价/数量)</th>
+                        <th>本周投入</th>
+                        <th>操作</th>
+                    </tr>
+                </thead>
+                <tbody id="investmentLogBody">
+                    <tr>
+                        <td>1</td>
+                        <td>-/-</td>
+                        <td>-/-</td>
+                        <td>-/-</td>
+                        <td>-/-</td>
+                        <td>-/-</td>
+                        <td>0 U</td>
+                        <td>
+                            <button class="edit-btn" data-week="1">✏️ 编辑</button>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="funds-row">
+            <div class="fund-item"><div class="fund-label">📊 累计定投金额</div><div class="fund-value" id="totalInvested">0 U</div></div>
+            <div class="fund-item"><div class="fund-label">📈 BTC 平均成本</div><div class="fund-value" id="btcAvgCost">-</div></div>
+            <div class="fund-item"><div class="fund-label">📈 ETH 平均成本</div><div class="fund-value" id="ethAvgCost">-</div></div>
+            <div class="fund-item"><div class="fund-label">📈 剩余定投周数</div><div class="fund-value" id="remainingWeeks">25 周</div></div>
+        </div>
+    </div>
+
+    <!-- 7. 执行备忘（展示类） -->
+    <div class="card">
+        <h2>📋 执行备忘</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 20px;">
+            <div style="flex:1; min-width: 200px;">
+                <div style="font-weight:600; margin-bottom: 8px;">✅ 定投周计划</div>
+                <div style="background:rgba(59, 130, 246, 0.05); border-radius: 20px; padding: 12px;">
+                    <strong>每周投入：</strong>2,750 CNY (≈392.86 U)<br>
+                    <small>BTC:1,100 CNY / CLRC:550 CNY / ETH:550 CNY / SOL:275 CNY / UNI:275 CNY</small><br><br>
+                    <strong>每月投入：</strong>11,000 CNY (≈1,571.43 U)<br>
+                    <small>4周合计，总计6.5个月完成定投（71500 CNY = 总仓位55%）</small>
+                </div>
+            </div>
+            <div style="flex:1; min-width: 200px;">
+                <div style="font-weight:600; margin-bottom: 8px;">⏱️ 抄底纪律</div>
+                <div style="background:rgba(59, 130, 246, 0.05); border-radius: 20px; padding: 12px;">
+                    • 基准价取自首次定投价，严格按触发价执行<br>
+                    • 禁止在-5%/-10%小回撤时提前消耗子弹
+                </div>
+            </div>
+            <div style="flex:1; min-width: 200px;">
+                <div style="font-weight:600; margin-bottom: 8px;">📌 止盈规则</div>
+                <div style="background:rgba(59, 130, 246, 0.05); border-radius: 20px; padding: 12px;">
+                    • 单标的占比超目标1.5倍时止盈<br>
+                    • 每月最后一个周日复盘持仓
+                </div>
+            </div>
+        </div>
+    </div>
+     <!-- 1. 定投/抄底提醒设置（展示类） -->
+    <div class="card reminder-card">
+        <h2>🔔 定投/抄底提醒设置</h2>
+        <div style="padding: 12px 0;">
+            <div class="reminder-item">
+                <div class="reminder-label">
+                    <span class="reminder-icon">📅</span>
+                    <span>每周定投提醒</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <label class="reminder-switch">
+                        <input type="checkbox" id="dingTouReminderSwitch">
+                        <span class="slider"></span>
+                    </label>
+                    <div class="reminder-time">
+                        <span>提醒时间：</span>
+                        <input type="datetime-local" id="dingTouReminderTime" value="">
+                    </div>
+                </div>
+            </div>
+            <div class="reminder-item">
+                <div class="reminder-label">
+                    <span class="reminder-icon">🎯</span>
+                    <span>抄底价格提醒</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 12px;">
+                    <label class="reminder-switch">
+                        <input type="checkbox" id="chaoDiReminderSwitch">
+                        <span class="slider"></span>
+                    </label>
+                    <span style="font-size: 0.8rem; color: var(--text-secondary);">当市场价格≤触发价时提醒</span>
+                </div>
+            </div>
+            <div class="reminder-item">
+                <div class="reminder-label">
+                    <span class="reminder-icon">🔊</span>
+                    <span>浏览器通知权限</span>
+                </div>
+                <button id="requestNotificationBtn" style="background: var(--warning-color);">📢 请求通知权限</button>
+            </div>
+        </div>
+        <div class="note-text">
+            💡 <strong>提醒说明</strong>：<br>
+            • 每周定投提醒：设置固定时间（如每周一9:00），到时会自动提醒你执行定投<br>
+            • 抄底价格提醒：需保持页面打开，实时监测价格触发条件（建议配合浏览器通知使用）<br>
+            • 浏览器通知：需先点击「请求通知权限」，授权后可在后台接收提醒
+        </div>
+    </div>
+    <footer style="text-align: center; font-size: 0.7rem; color: var(--text-secondary); margin-top: 20px;">
+        🚀 策略基于「5.5定投+4.5抄底」金字塔架构 | 严守纪律，穿越牛熊 | 2026 版本
+    </footer>
+</div>
+
+<!-- JS文件引入（按依赖顺序） -->
+<!-- JS文件引入（按依赖顺序） -->
+<script src="js/config.js"></script>
+<script src="js/data-handler.js"></script>
+<script src="js/ui-render1.js"></script>
+<script src="js/ui-render2.js"></script>
+<script src="js/ui-render3.js"></script>
+<script src="js/reminder.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
